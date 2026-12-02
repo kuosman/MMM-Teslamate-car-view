@@ -1,0 +1,52 @@
+/* Styles for tesla-map.js */
+.tesla-map { width: 300px; position: relative; color: #ddd; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+.tesla-map.tm-disabled { display: none; }
+
+.tesla-map .tm-map {
+  width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden;
+  background: #000; border: 1px solid #222;
+}
+/* Faded edges: the map blends into the black background. tesla-map.js puts the mask
+   on the map canvas only, so the attribution stays visible. */
+.tesla-map.tm-fade .tm-map { border: none; border-radius: 0; background: transparent; }
+.tesla-map.tm-fade .maplibregl-ctrl-attrib { background: transparent !important; }
+/* No map inside a private zone */
+.tesla-map.tm-in-zone .tm-map { display: none; }
+
+/* Private zone label and navigation line (may be outside the map, see textsEl) */
+.tm-hidden-label { font-size: 26px; text-align: center; padding: 12px 0; color: #ddd; }
+.tm-hidden-label[hidden] { display: none; }
+.tm-info { margin-top: 8px; font-size: 16px; text-align: center; color: #cfcfcf; }
+.tm-info:empty { display: none; }
+/* On a faded map the navigation line sits at the top edge so the map does not grow */
+.tesla-map.tm-fade:not(.tm-in-zone) .tm-info {
+  position: absolute; top: 0; left: 0; right: 0; margin: 0; padding: 4px 8px;
+  font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
+}
+
+/* Attribution below the map */
+.tesla-map.tm-in-zone .tm-attrib-below { display: none; }
+.tm-attrib-below .maplibregl-ctrl-bottom-right { position: static; display: flex; justify-content: center; }
+.tm-attrib-below .maplibregl-ctrl { margin: 2px 0 0; float: none; }
+.tm-attrib-below .maplibregl-ctrl-attrib { background: transparent !important; text-align: center; }
+
+/* Car marker: ring + dot (parked) or heading arrow (driving) */
+.tesla-map.tm-no-marker .tm-car-icon { display: none; }
+.tesla-map .tm-car { width: 36px; height: 36px; display: block; overflow: visible; }
+.tesla-map .tm-ring { fill: var(--tm-marker, #00b4d8); fill-opacity: 0.15; stroke: var(--tm-marker, #00b4d8); stroke-width: 2; }
+.tesla-map .tm-dot { fill: var(--tm-marker, #00b4d8); filter: drop-shadow(0 0 4px var(--tm-marker, #00b4d8)); }
+.tesla-map .tm-arrow { display: none; fill: var(--tm-arrow, #ffffff); filter: drop-shadow(0 0 3px var(--tm-marker, #00b4d8)); }
+.tesla-map .tm-moving .tm-dot { display: none; }
+.tesla-map .tm-moving .tm-arrow { display: inline; }
+
+/* Destination in white, so cyan is used only for the car */
+.tesla-map .tm-dest {
+  width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%;
+  background: #fff; border: 2px solid #000; box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(255, 255, 255, 0.8);
+}
+
+/* Subdued MapLibre attribution */
+.tesla-map .maplibregl-ctrl-attrib { background: rgba(0, 0, 0, 0.6) !important; color: #777; font-size: 8px; line-height: 1.2; padding: 1px 4px; }
+.tesla-map .maplibregl-ctrl-attrib a { color: #999; }
+.tesla-map .maplibregl-ctrl-attrib-button { filter: invert(1) opacity(.5); }

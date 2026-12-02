@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MMM-Teslamate-car-view demo</title>
+  <style>
+    body { margin: 0; background: #000; color: #ddd; font-family: Roboto, "Segoe UI", Arial, sans-serif;
+           display: flex; gap: 40px; padding: 20px; align-items: flex-start; }
+    /* MagicMirror base classes used by the module */
+    .dimmed { color: #666; } .small { font-size: 15px; }
+    #region { flex: none; }
+    #side { flex: 1; min-width: 560px; }
+    #controls { display: flex; flex-wrap: wrap; gap: 12px; }
+    fieldset { border: 1px solid #333; margin: 0; padding: 8px 12px; min-width: 250px; }
+    legend { color: #aaa; }
+    label { display: block; margin: 4px 0; cursor: pointer; }
+    input[type=number] { width: 4.5em; background: #161719; color: #ddd; border: 1px solid #444; }
+    select, textarea { background: #161719; color: #ddd; border: 1px solid #444; }
+    textarea { font: 12px Consolas, monospace; display: block; margin-top: 4px; }
+    button { background: #1d1f22; color: #ddd; border: 1px solid #555; padding: 4px 10px; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    .tire-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+    .tire-row span { width: 2.2em; }
+    .hint { color: #777; font-size: 12px; margin-top: 4px; }
+    #log { font: 12px Consolas, monospace; color: #8a8; white-space: pre; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <!-- The module is rendered here with the same code as in MagicMirror -->
+  <div id="region"></div>
+
+  <div id="side">
+    <div id="controls">
+      <fieldset>
+        <legend>Module config (config.js)</legend>
+        <label>mapLayout
+          <select id="cfg-layout">
+            <option value="minimap">minimap (round map)</option>
+            <option value="strip">strip (below the car)</option>
+            <option value="background">background (behind the car)</option>
+            <option value="side">side (as tall as the car)</option>
+          </select>
+        </label>
+        <label>mapPosition <select id="cfg-position"></select></label>
+        <label>mapSize (minimap) <input type="range" id="cfg-size" min="120" max="320" step="10"> <span id="out-size"></span> px</label>
+        <label>carHeight <input type="range" id="cfg-height" min="250" max="700" step="10"> <span id="out-height"></span> px</label>
+        <label>language
+          <select id="cfg-lang"><option value="en">en</option><option value="fi">fi</option></select>
+        </label>
+        <label><input type="checkbox" id="cfg-map" checked> showMap</label>
+        <label><input type="checkbox" id="cfg-tires" checked> showTires</label>
+        <label><input type="checkbox" id="cfg-battery" checked> showBattery</label>
+        <label><input type="checkbox" id="cfg-climate" checked> showClimate</label>
+        <label><input type="checkbox" id="cfg-climate-temp"> showClimateTemp</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Map look</legend>
+        <label>mapStyle
+          <select id="cfg-style"><option>tesla</option><option>bw</option><option>dark</option></select>
+        </label>
+        <label>mapLabels
+          <select id="cfg-labels"><option value="">layout default</option><option value="true">on</option><option value="false">off</option></select>
+        </label>
+        <label>mapFadeShape
+          <select id="cfg-fade">
+            <option value="">layout default</option>
+            <option value="rounded">rounded</option>
+            <option value="ellipse">ellipse</option>
+            <option value="rect">rect</option>
+            <option value="none">no fade (mapFade: 0)</option>
+          </select>
+        </label>
+        <label>mapBrightness
+          <select id="cfg-brightness"><option value="">layout default</option><option>1</option><option>0.7</option><option>0.45</option></select>
+        </label>
+        <label for="cfg-zones">hiddenZones (lat, lon, radius[, label]), one per line:</label>
+        <textarea id="cfg-zones" rows="3" cols="38" spellcheck="false">61.4981, 23.7608, 500 m, 🏡 Home
+62.8924, 27.6770, 1.5 km</textarea>
+        <div class="hint">Changing a setting rebuilds the module, like a MagicMirror restart.</div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Location</legend>
+        <label>Place
+          <select id="sel-place">
+            <option value="61.4981|23.7608">Home (Tampere)</option>
+            <option value="61.5008|23.7608">300 m north of home</option>
+            <option value="60.1699|24.9384" selected>Helsinki centre</option>
+            <option value="60.4518|22.2666">Turku</option>
+            <option value="62.8924|27.6770">Kuopio</option>
+            <option value="65.0121|25.4651">Oulu</option>
+            <option value="66.5039|25.7294">Rovaniemi</option>
+          </select>
+        </label>
+        <label>heading <input type="range" id="in-heading" min="0" max="359" value="0"> <span id="out-heading">0</span>°</label>
+        <button id="btn-drive" type="button">Simulate a drive: Helsinki → Tapiola</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Car</legend>
+        <label>state
+          <select id="sel-state">
+            <option>online</option><option>asleep</option><option>offline</option>
+            <option>suspended</option><option>driving</option><option>charging</option><option>updating</option>
+          </select>
+        </label>
+        <label>shift_state
+          <select id="sel-shift">
+            <option value="">(empty = switched off)</option>
+            <option>P</option><option>D</option><option>R</option><option>N</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Battery</legend>
+        <label>battery_level <input type="range" id="in-level" min="0" max="100" value="78"> <span id="out-level">78</span> %</label>
+        <label>charge_limit_soc <input type="range" id="in-limit" min="50" max="100" value="80"> <span id="out-limit">80</span> %</label>
+        <label>est_battery_range_km <input type="number" id="in-range" min="0" max="700" value="380"></label>
+        <label>charger_power (kW) <input type="number" id="in-power" min="0" max="250" step="0.1" value="7.2"></label>
+        <label>time_to_full_charge (h) <input type="number" id="in-ttf" min="0" max="24" step="0.05" value="1.5"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Charging</legend>
+        <label><input type="checkbox" id="cb-plugged"> plugged_in</label>
+        <label>charging_state
+          <select id="sel-charging">
+            <option>Disconnected</option><option>Starting</option><option>Charging</option>
+            <option>Stopped</option><option>Complete</option><option>NoPower</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Climate</legend>
+        <label><input type="checkbox" id="cb-climate"> is_climate_on</label>
+        <label><input type="checkbox" id="cb-precond"> is_preconditioning</label>
+        <label>inside_temp (°C) <input type="number" id="in-inside" min="-30" max="60" step="0.5" value="8"></label>
+        <label>outside_temp (°C) <input type="number" id="in-outside" min="-30" max="45" step="0.5" value="-5"></label>
+        <div class="hint">The glow is shown only when parked (shift_state not D/N/R).<br>Heating: inside below 20 °C. Cooling: inside above 23 °C.<br>In between the outside temperature decides (below 15 °C = heating).</div>
+      </fieldset>
+      <fieldset id="fs-parts"><legend>Doors, windows, frunk, trunk</legend></fieldset>
+      <fieldset id="fs-tires"><legend>Tire pressures (bar)</legend></fieldset>
+    </div>
+    <div id="log"></div>
+  </div>
+
+  <script>
+    // The module files are one level up from demo/
+    const BASE = "../";
+    const $ = (id) => document.getElementById(id);
+    const region = $("region");
+    const log = $("log");
+
+    // Translations are loaded from the module's translations folder at start-up
+    const LANG = {};
+
+    // Minimal emulation of the MagicMirror front end
+    window.Log = console;
+    let def = null;
+    window.Module = { register: (name, d) => { def = d; } };
+    const loadScript = (src) => new Promise((ok, err) => {
+      const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = err; document.head.appendChild(s);
+    });
+    const loadCss = (href) => {
+      const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l);
+    };
+
+    // Latest simulated MQTT values, replayed when the module is rebuilt
+    const values = {};
+    let mod = null;
+
+    function send(param, value) {
+      values[param] = value;
+      mod?.socketNotificationReceived("TMC_VALUE", { prefix: "teslamate/cars/1/", param, value });
+      log.textContent = `teslamate/cars/1/${param} ${value}\n` + log.textContent.split("\n").slice(0, 9).join("\n");
+    }
+
+    // ---- Module config ----
+    const POSITIONS = {
+      minimap: [["", "default (right)"], ["right", "right"], ["left", "left"]],
+      strip: [["", "default (below)"], ["below", "below"], ["above", "above"]],
+      background: [["", "not used"]],
+      side: [["", "default (right)"], ["right", "right"], ["left", "left"]],
+    };
+    function fillPositions() {
+      const sel = $("cfg-position");
+      const prev = sel.value;
+      sel.innerHTML = "";
+      POSITIONS[$("cfg-layout").value].forEach(([v, t]) => sel.add(new Option(t, v)));
+      if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    }
+
+    // "lat, lon, radius[, label]" -> { lat, lon, radius, label }
+    function parseZones(text) {
+      return text.split("\n").map((line) => line.split(",").map((s) => s.trim()))
+        .filter((p) => p.length >= 3 && p[0] && p[1] && p[2])
+        .map(([lat, lon, radius, ...label]) => ({ lat: Number(lat), lon: Number(lon), radius, label: label.join(", ") }));
+    }
+
+    function readConfig() {
+      const nullable = (v) => (v === "" ? null : v);
+      const fade = $("cfg-fade").value;
+      const labels = $("cfg-labels").value;
+      const brightness = $("cfg-brightness").value;
+      return {
+        mapLayout: $("cfg-layout").value,
+        mapPosition: nullable($("cfg-position").value),
+        carHeight: Number($("cfg-height").value),
+        mapSize: Number($("cfg-size").value),
+        showMap: $("cfg-map").checked,
+        showTires: $("cfg-tires").checked,
+        showBattery: $("cfg-battery").checked,
+        showClimate: $("cfg-climate").checked,
+        showClimateTemp: $("cfg-climate-temp").checked,
+        mapStyle: $("cfg-style").value,
+        mapLabels: labels === "" ? null : labels === "true",
+        mapFade: fade === "none" ? 0 : null,
+        mapFadeShape: fade === "" || fade === "none" ? null : fade,
+        mapBrightness: brightness === "" ? null : Number(brightness),
+        hiddenZones: parseZones($("cfg-zones").value),
+      };
+    }
+
+    function build() {
+      mod?.teslaMap?.destroy();
+      region.innerHTML = "";
+      const lang = $("cfg-lang").value;
+      const config = Object.assign({}, def.defaults, readConfig());
+      mod = Object.assign(Object.create(def), { config, identifier: "demo_module", name: "MMM-Teslamate-car-view" });
+      mod.file = (f) => BASE + f;
+      mod.sendSocketNotification = () => {};
+      mod.translate = (key) => LANG[lang][key] || LANG.en[key] || key;
+      mod.start();
+      region.appendChild(mod.getDom());
+      mod.notificationReceived("DOM_OBJECTS_CREATED");
+      mod.socketNotificationReceived("TMC_STATUS", { connected: true });
+      Object.entries(values).forEach(([param, value]) =>
+        mod.socketNotificationReceived("TMC_VALUE", { prefix: "teslamate/cars/1/", param, value }));
+    }
+
+    let rebuildTimer = null;
+    const rebuildSoon = (ms = 0) => { clearTimeout(rebuildTimer); rebuildTimer = setTimeout(build, ms); };
+    $("cfg-layout").addEventListener("change", () => { fillPositions(); rebuildSoon(); });
+    ["cfg-position", "cfg-lang", "cfg-map", "cfg-tires", "cfg-battery", "cfg-climate", "cfg-climate-temp", "cfg-style", "cfg-labels", "cfg-fade", "cfg-brightness"]
+      .forEach((id) => $(id).addEventListener("change", () => rebuildSoon()));
+    $("cfg-height").addEventListener("input", () => { $("out-height").textContent = $("cfg-height").value; rebuildSoon(300); });
+    $("cfg-size").addEventListener("input", () => { $("out-size").textContent = $("cfg-size").value; rebuildSoon(300); });
+    $("cfg-zones").addEventListener("input", () => rebuildSoon(600));
+
+    // ---- Simulated MQTT values ----
+    const selPlace = $("sel-place");
+    const inHeading = $("in-heading");
+    const selState = $("sel-state");
+    const selShift = $("sel-shift");
+    const selCharging = $("sel-charging");
+    const cbPlugged = $("cb-plugged");
+    const btnDrive = $("btn-drive");
+
+    const sendLocation = (lat, lng) => send("location", JSON.stringify({ latitude: lat, longitude: lng }));
+    function sendPlace() {
+      const [lat, lng] = selPlace.value.split("|").map(Number);
+      sendLocation(lat, lng);
+    }
+    function setHeading(deg) {
+      const h = Math.round(((deg % 360) + 360) % 360);
+      inHeading.value = h;
+      $("out-heading").textContent = h;
+      send("heading", String(h));
+    }
+    function setSelect(sel, value, param) { sel.value = value; send(param, value); }
+
+    selPlace.addEventListener("change", sendPlace);
+    inHeading.addEventListener("input", () => setHeading(Number(inHeading.value)));
+    selState.addEventListener("change", () => send("state", selState.value));
+    selShift.addEventListener("change", () => send("shift_state", selShift.value));
+    cbPlugged.addEventListener("change", () => send("plugged_in", String(cbPlugged.checked)));
+    selCharging.addEventListener("change", () => send("charging_state", selCharging.value));
+    $("cb-climate").addEventListener("change", () => send("is_climate_on", String($("cb-climate").checked)));
+    $("cb-precond").addEventListener("change", () => send("is_preconditioning", String($("cb-precond").checked)));
+    $("in-inside").addEventListener("input", () => send("inside_temp", $("in-inside").value));
+    $("in-outside").addEventListener("input", () => send("outside_temp", $("in-outside").value));
+
+    const batteryInputs = [
+      ["in-level", "battery_level", "out-level"],
+      ["in-limit", "charge_limit_soc", "out-limit"],
+      ["in-range", "est_battery_range_km"],
+      ["in-power", "charger_power"],
+      ["in-ttf", "time_to_full_charge"],
+    ];
+    batteryInputs.forEach(([inputId, param, outId]) => {
+      const input = $(inputId);
+      input.addEventListener("input", () => {
+        if (outId) $(outId).textContent = input.value;
+        send(param, input.value);
+      });
+    });
+
+    // Openable parts
+    [
+      "frunk_open", "trunk_open",
+      "driver_front_door_open", "driver_rear_door_open", "passenger_front_door_open", "passenger_rear_door_open",
+      "driver_front_window_open", "driver_rear_window_open", "passenger_front_window_open", "passenger_rear_window_open",
+    ].forEach((param) => {
+      const label = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.addEventListener("change", () => send(param, String(cb.checked)));
+      label.append(cb, " ", param);
+      $("fs-parts").appendChild(label);
+    });
+
+    // Tire pressures: pressure + soft warning
+    [["fl", "Front left"], ["fr", "Front right"], ["rl", "Rear left"], ["rr", "Rear right"]].forEach(([w, name]) => {
+      const row = document.createElement("div");
+      row.className = "tire-row";
+      const tag = document.createElement("span");
+      tag.textContent = w.toUpperCase();
+      tag.title = name;
+      const num = document.createElement("input");
+      num.type = "number"; num.step = "0.1"; num.min = "0"; num.max = "4"; num.value = "2.9";
+      num.setAttribute("aria-label", `tpms_pressure_${w}`);
+      num.addEventListener("input", () => send(`tpms_pressure_${w}`, num.value));
+      const warnLabel = document.createElement("label");
+      const warn = document.createElement("input");
+      warn.type = "checkbox";
+      warn.addEventListener("change", () => send(`tpms_soft_warning_${w}`, String(warn.checked)));
+      warnLabel.append(warn, " warning");
+      row.append(tag, num, warnLabel);
+      $("fs-tires").appendChild(row);
+    });
+
+    // Drive simulation along Länsiväylä (approximate points)
+    const ROUTE = [
+      [60.1676, 24.9525], [60.1660, 24.9440], [60.1640, 24.9320], [60.1615, 24.9200],
+      [60.1590, 24.9050], [60.1585, 24.8900], [60.1600, 24.8750], [60.1640, 24.8600],
+      [60.1700, 24.8450], [60.1745, 24.8300], [60.1760, 24.8150], [60.1757, 24.8048],
+    ];
+    const DEST = { latitude: 60.1757, longitude: 24.8048 };
+    function bearing([lat1, lng1], [lat2, lng2]) {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const y = Math.sin(toRad(lng2 - lng1)) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+        Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lng2 - lng1));
+      return (Math.atan2(y, x) * 180) / Math.PI;
+    }
+    btnDrive.addEventListener("click", () => {
+      btnDrive.disabled = true;
+      const steps = [];
+      for (let i = 0; i < ROUTE.length - 1; i++) {
+        for (let t = 0; t < 4; t++) {
+          const f = t / 4;
+          steps.push({
+            pos: [ROUTE[i][0] + (ROUTE[i + 1][0] - ROUTE[i][0]) * f, ROUTE[i][1] + (ROUTE[i + 1][1] - ROUTE[i][1]) * f],
+            heading: bearing(ROUTE[i], ROUTE[i + 1]),
+          });
+        }
+      }
+      steps.push({ pos: ROUTE[ROUTE.length - 1], heading: bearing(ROUTE[ROUTE.length - 2], ROUTE[ROUTE.length - 1]) });
+      setSelect(selState, "driving", "state");
+      setSelect(selShift, "D", "shift_state");
+      let i = 0;
+      const timer = setInterval(() => {
+        const step = steps[i];
+        setHeading(step.heading);
+        sendLocation(step.pos[0], step.pos[1]);
+        const left = 1 - i / (steps.length - 1);
+        send("active_route", JSON.stringify({
+          destination: "Tapiola", energy_at_arrival: 76,
+          miles_to_arrival: +(6.2 * left).toFixed(2), minutes_to_arrival: +(12 * left).toFixed(1),
+          traffic_minutes_delay: 0, location: DEST, error: null,
+        }));
+        i++;
+        if (i >= steps.length) {
+          clearInterval(timer);
+          send("active_route", JSON.stringify({ error: "No active route available" }));
+          setSelect(selShift, "P", "shift_state");
+          setSelect(selState, "online", "state");
+          btnDrive.disabled = false;
+        }
+      }, 400);
+    });
+
+    // ---- Start-up ----
+    (async () => {
+      // The module loads its helpers with import(), which browsers block on file:// URLs
+      if (location.protocol === "file:") {
+        region.innerHTML = "<p style=\"max-width:340px;color:#fb3\">Open the demo through a web server: run " +
+          "<code>python -m http.server 8000</code> in the module folder and open " +
+          "<code>http://localhost:8000/demo/</code>.</p>";
+        return;
+      }
+      await loadScript(BASE + "MMM-Teslamate-car-view.js");
+      for (const lang of ["fi", "en"]) LANG[lang] = await (await fetch(BASE + `translations/${lang}.json`)).json();
+      // Module CSS loaded the same way as in MagicMirror: getStyles() returns the files
+      const probe = Object.assign(Object.create(def), { config: Object.assign({}, def.defaults, { showMap: true }) });
+      probe.file = (f) => BASE + f;
+      probe.getStyles().forEach((f) => loadCss(f.startsWith(BASE) ? f : BASE + f));
+
+      // Initial settings come from the module defaults, so the demo looks like MagicMirror
+      const D = def.defaults;
+      $("cfg-layout").value = D.mapLayout;
+      $("cfg-height").value = D.carHeight; $("out-height").textContent = D.carHeight;
+      $("cfg-size").value = D.mapSize; $("out-size").textContent = D.mapSize;
+      $("cfg-map").checked = D.showMap;
+      $("cfg-tires").checked = D.showTires;
+      $("cfg-battery").checked = D.showBattery;
+      $("cfg-climate").checked = D.showClimate;
+      $("cfg-climate-temp").checked = D.showClimateTemp;
+      $("cfg-style").value = D.mapStyle;
+
+      fillPositions();
+      build();
+      // Initial values, like the retained messages from the broker at start-up
+      batteryInputs.forEach(([inputId, param]) => send(param, $(inputId).value));
+      ["fl", "fr", "rl", "rr"].forEach((w) => send(`tpms_pressure_${w}`, "2.9"));
+      send("state", selState.value);
+      send("shift_state", selShift.value);
+      send("plugged_in", "false");
+      send("charging_state", selCharging.value);
+      send("is_climate_on", "false");
+      send("is_preconditioning", "false");
+      send("inside_temp", $("in-inside").value);
+      send("outside_temp", $("in-outside").value);
+      sendPlace();
+      setHeading(0);
+    })().catch((e) => region.insertAdjacentHTML("beforeend", `<pre style="color:#f66">${e.stack || e}</pre>`));
+  </script>
+</body>
+</html>

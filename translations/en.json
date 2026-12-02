@@ -1,0 +1,8 @@
+{
+  "CAR_ALT": "Tesla Model Y top view",
+  "WAITING": "Waiting for TeslaMate data…",
+  "NO_CONNECTION": "No connection to TeslaMate MQTT",
+  "CHARGING": "Charging",
+  "FULL_IN": "full in {time}",
+  "ARRIVAL": "{pct} % on arrival"
+}

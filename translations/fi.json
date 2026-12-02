@@ -1,0 +1,8 @@
+{
+  "CAR_ALT": "Tesla Model Y ylhäältä",
+  "WAITING": "Odotetaan TeslaMaten tietoja…",
+  "NO_CONNECTION": "Ei yhteyttä TeslaMaten MQTT:hen",
+  "CHARGING": "Ladataan",
+  "FULL_IN": "täynnä {time}",
+  "ARRIVAL": "perillä {pct} %"
+}

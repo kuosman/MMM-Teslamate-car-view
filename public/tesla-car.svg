@@ -1,0 +1,391 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="220 -60 560 1245" data-viewbox-full="220 -60 560 1245" data-viewbox-compact="220 -60 560 1120" id="tesla-car" role="img" aria-labelledby="tc-title">
+  <title id="tc-title">Tesla Model Y (Juniper) from above: doors, windows, frunk and trunk</title>
+  <!--
+    Openable parts. The class "open" highlights a part.
+      frunk, trunk
+      doorFL, doorRL, doorFR, doorRR        (FL = front left = driver side)
+      windowFL, windowRL, windowFR, windowRR
+    Lights: #front_lights, #rear_lights are on by default; the class "off" switches them off.
+      #reverse_lights is off by default ("off"); remove the class when reversing.
+    Charging: #charge_glow, class "plugged" (cable connected) or "charging" (pulses).
+    Tire pressures: texts #tire_fl, #tire_fr, #tire_rl, #tire_rr, class "warn" for a warning.
+    Sleep: the class "asleep" on the root svg dims the whole car.
+    Battery: #tc-battery (level, range, charge limit, charger power and time to full).
+    Climate: #climate glows in the cabin glass, class "heat" or "cool"; #climate_temp shows the inside temperature.
+    Hiding: classes "hide-tires", "hide-battery", "hide-climate" and "hide-climate-temp" on the root svg
+      (tesla-car.js: setOptions).
+    The car shapes are drawn in the pixel coordinates of a Tesla app screenshot
+    (1080 x 2119, centre line x=540) and scaled into the viewBox by the #tc-car group transform.
+  -->
+  <defs>
+    <filter id="tc-glow" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <radialGradient id="tc-paint" cx="50%" cy="45%" r="60%">
+      <stop offset="0" stop-color="#1b1e23"/>
+      <stop offset="0.7" stop-color="#111316"/>
+      <stop offset="1" stop-color="#08090a"/>
+    </radialGradient>
+    <linearGradient id="tc-glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e2228"/>
+      <stop offset="0.5" stop-color="#121418"/>
+      <stop offset="1" stop-color="#0c0d10"/>
+    </linearGradient>
+    <linearGradient id="tc-hood" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.02"/>
+      <stop offset="0.65" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="tc-light-glow" x="-60%" y="-200%" width="220%" height="500%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="wideRaw"/>
+      <feColorMatrix in="wideRaw" type="matrix" result="wide"
+        values="0.55 0 0 0 0.45  0 0.55 0 0 0.45  0 0 0.55 0 0.45  0 0 0 1.3 0"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="near"/>
+      <feMerge><feMergeNode in="wide"/><feMergeNode in="wide"/><feMergeNode in="near"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="tc-beam-blur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <!-- Light beams: gradient away from the car (screenshot coordinates) -->
+    <linearGradient id="tc-beam-front" gradientUnits="userSpaceOnUse" x1="0" y1="375" x2="0" y2="150">
+      <stop offset="0"   stop-color="#f2f7ff" stop-opacity="0.55"/>
+      <stop offset="0.4" stop-color="#e6efff" stop-opacity="0.22"/>
+      <stop offset="1"   stop-color="#e6efff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="tc-beam-rear" gradientUnits="userSpaceOnUse" x1="0" y1="1795" x2="0" y2="2010">
+      <stop offset="0"   stop-color="#ff6060" stop-opacity="0.40"/>
+      <stop offset="0.45" stop-color="#ff4040" stop-opacity="0.12"/>
+      <stop offset="1"   stop-color="#ff4040" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="tc-beam-reverse" gradientUnits="userSpaceOnUse" x1="0" y1="1810" x2="0" y2="2010">
+      <stop offset="0"   stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="1"   stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+      <!-- Climate glow: strongest in the middle of the cabin, fading towards the edges (car coordinates) -->
+    <radialGradient id="tc-climate-heat" gradientUnits="userSpaceOnUse" cx="540" cy="1100" r="520">
+      <stop offset="0" stop-color="#ff7a3d" stop-opacity="0.42"/>
+      <stop offset="0.55" stop-color="#ff7a3d" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#ff7a3d" stop-opacity="0.04"/>
+    </radialGradient>
+    <radialGradient id="tc-climate-cool" gradientUnits="userSpaceOnUse" cx="540" cy="1100" r="520">
+      <stop offset="0" stop-color="#46aaff" stop-opacity="0.42"/>
+      <stop offset="0.55" stop-color="#46aaff" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#46aaff" stop-opacity="0.04"/>
+    </radialGradient>
+    <!-- Same shapes as the windscreen and the glass roof -->
+    <clipPath id="tc-climate-clip">
+      <path d="M305,690 C420,650 660,650 775,690 L758,995 C650,982 430,982 322,995 Z"/>
+      <path d="M322,1005 C430,992 650,992 758,1005 L735,1525 C640,1535 440,1535 345,1525 Z"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    #tesla-car { background: transparent; }
+    #tesla-car path, #tesla-car rect, #tesla-car ellipse, #tesla-car circle {
+      vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+    #tesla-car .body     { fill: url(#tc-paint); stroke: #f2f2f2; stroke-width: 2.2; }
+    #tesla-car .mirror   { fill: #121418; stroke: #f2f2f2; stroke-width: 1.8; }
+    #tesla-car .line     { fill: none; stroke: #d0d0d0; stroke-width: 1.2; }
+    #tesla-car .faint    { fill: none; stroke: #7c7c7c; stroke-width: 1; }
+    #tesla-car .gap      { fill: none; stroke: #5a5a5a; stroke-width: 0.8; }
+    #tesla-car .glass    { fill: url(#tc-glass); stroke: #d8d8d8; stroke-width: 1.3; }
+    #tesla-car .interior { fill: rgba(255,255,255,0.025); stroke: #4e5257; stroke-width: 0.9; }
+    #tesla-car .trim     { fill: #0b0c0e; stroke: #8a8a8a; stroke-width: 0.9; }
+    #tesla-car .lamp     { fill: rgba(255,255,255,0.10); stroke: #e8e8e8; stroke-width: 1; }
+    #tesla-car .taillamp { fill: rgba(200,40,40,0.18); stroke: #b04040; stroke-width: 1; }
+    /* Lights: on by default, the class "off" switches them off */
+    #tesla-car .light        { transition: opacity .3s; }
+    #tesla-car .light.off    { filter: none; opacity: 0.35; }
+    #tesla-car #front_lights path { fill: #ffffff; stroke: #ffffff; stroke-width: 1; }
+    #tesla-car #rear_lights path  { fill: #ff5050; stroke: #ff9090; stroke-width: 1; }
+    #tesla-car .beam { transition: opacity .3s; }
+    #tesla-car:has(#front_lights.off) #front_beam,
+    #tesla-car:has(#rear_lights.off) #rear_beam { opacity: 0; }
+    #tesla-car .buckle   { fill: #7a1f1f; stroke: none; }
+    #tesla-car .part     { fill: rgba(255,255,255,0.015); stroke: #e6e6e6; stroke-width: 1.4;
+                           transition: fill .3s, stroke .3s; }
+    #tesla-car .part.open   { fill: rgba(255,70,70,0.45); stroke: #ff4d4d; stroke-width: 2.4; }
+
+    /* Reverse lights */
+    #tesla-car #reverse_lights path { fill: #ffffff; stroke: #ffffff; stroke-width: 1; }
+    #tesla-car #reverse_lights.off  { opacity: 0; }
+    #tesla-car:has(#reverse_lights.off) #reverse_beam { opacity: 0; }
+    /* Charge port glow */
+    #tesla-car #charge_glow rect { fill: #50dc78; stroke: #b6ffcc; stroke-width: 1; }
+    #tesla-car #charge_glow          { opacity: 0; transition: opacity .4s; }
+    #tesla-car #charge_glow.plugged  { opacity: 0.7; }
+    #tesla-car #charge_glow.charging { animation: tc-charge-pulse 1.6s ease-in-out infinite; }
+    @keyframes tc-charge-pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+    /* Tire pressures */
+    #tesla-car .tire      { fill: #d6d6d6; font: 600 64px "Segoe UI", Roboto, Arial, sans-serif; transition: fill .3s; }
+    /* Tire warning: orange value with a glow around it. Radii are in SVG units. */
+    #tesla-car .tire.warn { fill: #ffb020; filter: drop-shadow(0 0 10px #ffb020) drop-shadow(0 0 30px rgba(255,176,32,0.9)); }
+    /* Car asleep / offline */
+    #tesla-car > g { transition: opacity .6s; }
+    #tesla-car.asleep > g { opacity: 0.4; }
+    #tesla-car.asleep .light { filter: none; opacity: 0.35; }
+    #tesla-car.asleep .beam  { opacity: 0; }
+    /* Climate: hidden unless "heat" or "cool"; slow pulse so it reads as active */
+    #tesla-car #climate { display: none; }
+    #tesla-car #climate.heat, #tesla-car #climate.cool { display: inline; animation: tc-climate-pulse 4s ease-in-out infinite; }
+    #tesla-car #climate.heat rect { fill: url(#tc-climate-heat); }
+    #tesla-car #climate.cool rect { fill: url(#tc-climate-cool); }
+    @keyframes tc-climate-pulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+    #tesla-car .climate-temp {
+      fill: #f2f2f2; font: 600 58px "Segoe UI", Roboto, Arial, sans-serif; text-anchor: middle;
+      paint-order: stroke; stroke: rgba(0,0,0,0.55); stroke-width: 8px;
+    }
+    #tesla-car.hide-climate #climate, #tesla-car.hide-climate-temp #climate_temp { display: none; }
+    #tesla-car.hide-tires #tc-tires { display: none; }
+    /* Battery and charging */
+    #tesla-car.hide-battery #tc-battery { display: none; }
+    #tesla-car .batt-main   { fill: #e6e6e6; font: 600 44px "Segoe UI", Roboto, Arial, sans-serif; }
+    #tesla-car .batt-sub    { fill: #a8a8a8; font: 400 36px "Segoe UI", Roboto, Arial, sans-serif; }
+    #tesla-car .batt-charge { fill: #50dc78; font: 400 30px "Segoe UI", Roboto, Arial, sans-serif; }
+    #tesla-car .batt-track  { fill: #1a1c1f; stroke: #5a5a5a; stroke-width: 1; }
+    #tesla-car .batt-fill   { fill: #e6e6e6; transition: width .6s, fill .3s; }
+    #tesla-car #tc-battery.low      .batt-fill { fill: #ffb020; }
+    #tesla-car #tc-battery.critical .batt-fill { fill: #ff4d4d; }
+    #tesla-car #tc-battery.charging .batt-fill { fill: #50dc78; }
+    #tesla-car .batt-limit  { stroke: #ffffff; stroke-width: 2; stroke-linecap: round; }
+    #tesla-car #batt_flow   { opacity: 0; }
+    #tesla-car #tc-battery.charging #batt_flow { opacity: 1; animation: tc-batt-flow 1.8s linear infinite; }
+    @keyframes tc-batt-flow { from { transform: translateX(0); } to { transform: translateX(360px); } }
+  </style>
+
+  <g id="tc-car" transform="translate(183.8,-141.1) scale(0.5855)" filter="url(#tc-glow)">
+
+    <!-- ===== Light beams (below the car) ===== -->
+    <g id="front_beam" class="beam" filter="url(#tc-beam-blur)">
+      <path fill="url(#tc-beam-front)" d="M300,400 C310,385 350,368 384,362 L480,160 C380,145 220,150 135,178 Z"/>
+      <path fill="url(#tc-beam-front)" transform="translate(1080,0) scale(-1,1)"
+        d="M300,400 C310,385 350,368 384,362 L480,160 C380,145 220,150 135,178 Z"/>
+      <path fill="url(#tc-beam-front)" opacity="0.6" d="M380,362 C460,350 620,350 700,362 L770,165 C640,150 440,150 310,165 Z"/>
+    </g>
+    <g id="rear_beam" class="beam" filter="url(#tc-beam-blur)">
+      <path fill="url(#tc-beam-rear)" d="M345,1792 C440,1820 640,1820 735,1792 L790,2000 C640,2025 440,2025 290,2000 Z"/>
+      <path fill="url(#tc-beam-rear)" d="M250,1660 C262,1720 300,1770 345,1795 L262,1950 C222,1905 210,1850 224,1772 Z"/>
+      <path fill="url(#tc-beam-rear)" transform="translate(1080,0) scale(-1,1)"
+        d="M250,1660 C262,1720 300,1770 345,1795 L262,1950 C222,1905 210,1850 224,1772 Z"/>
+    </g>
+
+    <g id="reverse_beam" class="beam" filter="url(#tc-beam-blur)">
+      <path fill="url(#tc-beam-reverse)" d="M380,1815 C460,1835 620,1835 700,1815 L800,2005 C640,2030 440,2030 280,2005 Z"/>
+    </g>
+
+    <!-- ===== Mirrors (left + mirrored right) ===== -->
+    <g>
+      <path class="mirror" d="M252,788 C232,798 207,814 195,834 C188,848 190,872 204,873 C224,868 240,862 250,856 Z"/>
+      <path class="gap" d="M246,800 C228,812 212,826 202,842"/>
+      <path class="lamp" d="M200,850 C204,842 210,836 216,832 L218,836 C212,840 207,846 204,853 Z"/>
+    </g>
+    <g transform="translate(1080,0) scale(-1,1)">
+      <path class="mirror" d="M252,788 C232,798 207,814 195,834 C188,848 190,872 204,873 C224,868 240,862 250,856 Z"/>
+      <path class="gap" d="M246,800 C228,812 212,826 202,842"/>
+      <path class="lamp" d="M200,850 C204,842 210,836 216,832 L218,836 C212,840 207,846 204,853 Z"/>
+    </g>
+
+    <!-- ===== Body ===== -->
+    <path class="body" d="M540,333 C400,333 310,350 280,420 C240,465 235,520 235,600
+      C235,680 245,740 245,800 L244,1360 C244,1420 234,1460 235,1560
+      C236,1650 270,1750 330,1800 C390,1845 470,1857 540,1857
+      C610,1857 690,1845 750,1800 C810,1750 844,1650 845,1560
+      C846,1460 836,1420 836,1360 L835,800 C835,740 845,680 845,600
+      C845,520 840,465 800,420 C770,350 680,333 540,333 Z"/>
+
+    <!-- Front bumper -->
+    <path class="faint" d="M420,342 C480,337 600,337 660,342"/>
+
+    <!-- ===== Symmetric body details (left + mirrored right) ===== -->
+    <g id="tc-detail-l">
+      <!-- Front fender crease and wheel arch -->
+      <path class="line" d="M262,452 C250,520 250,610 262,700"/>
+      <path class="faint" d="M240,520 C252,560 254,660 244,730"/>
+      <!-- Side repeater camera -->
+      <rect class="trim" x="245" y="728" width="9" height="26" rx="4"/>
+      <!-- A-pillar -->
+      <path class="line" d="M272,806 C280,770 292,730 305,690"/>
+      <!-- Door handles -->
+      <rect class="trim" x="245" y="1010" width="7" height="46" rx="3"/>
+      <rect class="trim" x="244" y="1250" width="7" height="42" rx="3"/>
+      <!-- B-pillar -->
+      <path class="trim" d="M281,1138 L326,1138 L327,1160 L282,1160 Z"/>
+      <!-- Rear fender, shoulder line and wheel arch -->
+      <path class="faint" d="M289,1405 C300,1440 318,1490 345,1525"/>
+      <path class="faint" d="M252,1440 C262,1500 272,1560 296,1620"/>
+      <path class="faint" d="M238,1470 C248,1520 250,1600 244,1650"/>
+    </g>
+    <g transform="translate(1080,0) scale(-1,1)">
+      <path class="line" d="M262,452 C250,520 250,610 262,700"/>
+      <path class="faint" d="M240,520 C252,560 254,660 244,730"/>
+      <rect class="trim" x="245" y="728" width="9" height="26" rx="4"/>
+      <path class="line" d="M272,806 C280,770 292,730 305,690"/>
+      <rect class="trim" x="245" y="1010" width="7" height="46" rx="3"/>
+      <rect class="trim" x="244" y="1250" width="7" height="42" rx="3"/>
+      <path class="trim" d="M281,1138 L326,1138 L327,1160 L282,1160 Z"/>
+      <path class="faint" d="M289,1405 C300,1440 318,1490 345,1525"/>
+      <path class="faint" d="M252,1440 C262,1500 272,1560 296,1620"/>
+      <path class="faint" d="M238,1470 C248,1520 250,1600 244,1650"/>
+    </g>
+
+    <!-- Rear bumper -->
+    <path class="faint" d="M420,1828 C480,1838 600,1838 660,1828"/>
+
+    <!-- ===== Glass ===== -->
+    <path class="glass" d="M305,690 C420,650 660,650 775,690 L758,995 C650,982 430,982 322,995 Z"/>
+    <path class="glass" d="M322,1005 C430,992 650,992 758,1005 L735,1525 C640,1535 440,1535 345,1525 Z"/>
+
+    <!-- Wipers -->
+    <path class="trim" d="M330,688 C400,676 460,670 528,666 L528,671 C460,675 400,681 332,693 Z"/>
+    <path class="trim" d="M556,668 C620,664 690,664 748,674 L747,679 C690,669 620,669 556,673 Z"/>
+
+    <!-- ===== Interior seen through the glass ===== -->
+    <g id="tc-interior">
+      <!-- Dashboard and centre screen -->
+      <path class="interior" d="M326,840 C450,822 630,822 754,840 L752,880 C630,866 450,866 328,880 Z"/>
+      <rect class="interior" x="474" y="866" width="132" height="16" rx="3" stroke="#6a6e74"/>
+      <!-- Steering wheel (left, LHD) -->
+      <path class="interior" d="M362,912 C362,896 468,896 468,912 C468,928 362,928 362,912 Z"/>
+      <path class="interior" d="M380,912 L450,912 M415,900 L415,926"/>
+      <!-- Centre console -->
+      <path class="interior" d="M506,884 L574,884 L578,1210 L502,1210 Z"/>
+      <path class="gap" d="M512,960 L568,960 M512,1040 L568,1040 M510,1130 L570,1130"/>
+
+      <!-- Front seats: cushion, backrest, headrest -->
+      <g>
+        <path class="interior" d="M352,975 C352,961 360,955 372,955 L466,955 C478,955 486,961 486,975 L488,1100 L350,1100 Z"/>
+        <path class="interior" d="M346,1100 L492,1100 C496,1140 494,1180 488,1205 C440,1214 398,1214 350,1205 C344,1180 342,1140 346,1100 Z"/>
+        <path class="interior" d="M384,1180 C384,1170 452,1170 452,1180 L452,1210 C430,1216 406,1216 384,1210 Z"/>
+        <path class="gap" d="M372,1000 L466,1000 M372,1050 L466,1050"/>
+      </g>
+      <g transform="translate(1080,0) scale(-1,1)">
+        <path class="interior" d="M352,975 C352,961 360,955 372,955 L466,955 C478,955 486,961 486,975 L488,1100 L350,1100 Z"/>
+        <path class="interior" d="M346,1100 L492,1100 C496,1140 494,1180 488,1205 C440,1214 398,1214 350,1205 C344,1180 342,1140 346,1100 Z"/>
+        <path class="interior" d="M384,1180 C384,1170 452,1170 452,1180 L452,1210 C430,1216 406,1216 384,1210 Z"/>
+        <path class="gap" d="M372,1000 L466,1000 M372,1050 L466,1050"/>
+      </g>
+
+      <!-- Rear seat -->
+      <path class="interior" d="M356,1260 C356,1246 366,1240 380,1240 L700,1240 C714,1240 724,1246 724,1260 L728,1400 L352,1400 Z"/>
+      <path class="interior" d="M350,1400 L730,1400 C734,1430 732,1460 726,1482 C600,1494 480,1494 354,1482 C348,1460 346,1430 350,1400 Z"/>
+      <path class="gap" d="M492,1244 L490,1488 M588,1244 L590,1488"/>
+      <path class="gap" d="M372,1300 L476,1300 M604,1300 L708,1300"/>
+      <path class="interior" d="M384,1462 C384,1452 450,1452 450,1462 L450,1486 C428,1490 406,1490 384,1486 Z"/>
+      <path class="interior" d="M508,1464 C508,1455 572,1455 572,1464 L572,1488 C550,1492 530,1492 508,1488 Z"/>
+      <path class="interior" d="M630,1462 C630,1452 696,1452 696,1462 L696,1486 C674,1490 652,1490 630,1486 Z"/>
+
+      <!-- Seat belt buckles -->
+      <rect class="buckle" x="496" y="1084" width="7" height="14" rx="2"/>
+      <rect class="buckle" x="577" y="1084" width="7" height="14" rx="2"/>
+      <rect class="buckle" x="482" y="1354" width="7" height="14" rx="2"/>
+      <rect class="buckle" x="498" y="1354" width="7" height="14" rx="2"/>
+      <rect class="buckle" x="575" y="1354" width="7" height="14" rx="2"/>
+      <rect class="buckle" x="591" y="1354" width="7" height="14" rx="2"/>
+    </g>
+
+    <!-- ===== Climate glow (above the interior, below doors and windows) ===== -->
+    <g id="climate">
+      <rect x="290" y="640" width="500" height="900" clip-path="url(#tc-climate-clip)"/>
+      <text id="climate_temp" class="climate-temp" x="540" y="1290"></text>
+    </g>
+
+    <!-- ===== Openable parts ===== -->
+
+    <!-- Frunk -->
+    <path class="part" id="frunk"
+      d="M400,386 C470,376 610,376 680,386 C728,450 766,560 776,680 C690,655 390,655 304,680 C314,560 352,450 400,386 Z"/>
+    <path d="M400,386 C470,376 610,376 680,386 C728,450 766,560 776,680 C690,655 390,655 304,680 C314,560 352,450 400,386 Z"
+      fill="url(#tc-hood)" stroke="none" pointer-events="none"/>
+    <!-- Hood crease lines -->
+    <path class="faint" d="M436,392 C414,460 396,560 388,664"/>
+    <path class="faint" d="M644,392 C666,460 684,560 692,664"/>
+
+    <!-- Trunk / tailgate -->
+    <path class="part" id="trunk"
+      d="M350,1537 C450,1547 630,1547 730,1537 C738,1640 728,1730 712,1790 C630,1820 450,1820 368,1790 C352,1730 342,1640 350,1537 Z"/>
+    <!-- Rear window (brake light notch at the top) and spoiler lip -->
+    <path class="faint" d="M392,1600 C440,1596 476,1596 494,1598 C504,1588 576,1588 586,1598 C604,1596 640,1596 688,1600
+      C690,1680 682,1735 672,1770 C600,1786 480,1786 408,1770 C398,1735 390,1680 392,1600 Z"/>
+    <path class="taillamp" d="M506,1592 L574,1592 L572,1597 L508,1597 Z"/>
+    <path class="gap" d="M372,1782 C450,1802 630,1802 708,1782"/>
+    <!-- Rear camera -->
+    <circle class="trim" cx="540" cy="1808" r="5"/>
+
+    <!-- Doors and windows: driver side (left) -->
+    <g>
+      <path class="part" id="doorFL"
+        d="M247,778 C258,780 266,782 270,786 L280,1145 L244,1145 C244,1000 245,880 247,778 Z"/>
+      <path class="part" id="doorRL"
+        d="M244,1152 L281,1152 L289,1405 C272,1414 256,1420 241,1421 C243,1330 244,1240 244,1152 Z"/>
+      <path class="part window" id="windowFL"
+        d="M272,806 C285,790 297,778 307,768 L326,1138 L281,1138 Z"/>
+      <path class="part window" id="windowRL"
+        d="M282,1160 L327,1160 L338,1392 C318,1372 300,1352 289,1334 Z"/>
+    </g>
+
+    <!-- Doors and windows: passenger side (right, mirrored) -->
+    <g transform="translate(1080,0) scale(-1,1)">
+      <path class="part" id="doorFR"
+        d="M247,778 C258,780 266,782 270,786 L280,1145 L244,1145 C244,1000 245,880 247,778 Z"/>
+      <path class="part" id="doorRR"
+        d="M244,1152 L281,1152 L289,1405 C272,1414 256,1420 241,1421 C243,1330 244,1240 244,1152 Z"/>
+      <path class="part window" id="windowFR"
+        d="M272,806 C285,790 297,778 307,768 L326,1138 L281,1138 Z"/>
+      <path class="part window" id="windowRR"
+        d="M282,1160 L327,1160 L338,1392 C318,1372 300,1352 289,1334 Z"/>
+    </g>
+    <!-- ===== Lights (glowing) ===== -->
+    <g id="front_lights" class="light" filter="url(#tc-light-glow)">
+      <path d="M372,366 C460,352 620,352 708,366 L706,373 C620,360 460,360 374,373 Z"/>
+      <path d="M296,404 C318,388 344,378 372,370 L375,379 C348,386 324,397 302,413 Z"/>
+      <path transform="translate(1080,0) scale(-1,1)" d="M296,404 C318,388 344,378 372,370 L375,379 C348,386 324,397 302,413 Z"/>
+    </g>
+    <g id="rear_lights" class="light" filter="url(#tc-light-glow)">
+      <path d="M345,1789 C440,1817 640,1817 735,1789 L732,1797 C640,1826 440,1826 348,1797 Z"/>
+      <path d="M250,1655 C266,1720 300,1768 345,1795 L352,1786 C312,1760 282,1716 264,1652 Z"/>
+      <path transform="translate(1080,0) scale(-1,1)" d="M250,1655 C266,1720 300,1768 345,1795 L352,1786 C312,1760 282,1716 264,1652 Z"/>
+    </g>
+    <g id="reverse_lights" class="light off" filter="url(#tc-light-glow)">
+      <path d="M395,1826 C410,1830 430,1834 452,1836 L451,1843 C428,1841 408,1837 393,1833 Z"/>
+      <path transform="translate(1080,0) scale(-1,1)" d="M395,1826 C410,1830 430,1834 452,1836 L451,1843 C428,1841 408,1837 393,1833 Z"/>
+    </g>
+
+    <!-- ===== Charge port (left tail light) ===== -->
+    <g id="charge_glow" filter="url(#tc-light-glow)">
+      <rect x="254" y="1686" width="20" height="32" rx="6"/>
+    </g>
+  </g>
+
+  <!-- ===== Tire pressures (outside the glow filter so the text stays sharp) ===== -->
+  <g id="tc-tires" transform="translate(183.8,-141.1) scale(0.5855)">
+    <text id="tire_fl" class="tire" x="196" y="636"  text-anchor="end"></text>
+    <text id="tire_fr" class="tire" x="884" y="636"></text>
+    <text id="tire_rl" class="tire" x="196" y="1572" text-anchor="end"></text>
+    <text id="tire_rr" class="tire" x="884" y="1572"></text>
+  </g>
+
+  <!-- ===== Battery and charging (viewBox coordinates) ===== -->
+  <defs>
+    <clipPath id="tc-batt-clip"><rect id="batt_clip" x="350" y="1106" width="0" height="16" rx="8"/></clipPath>
+    <linearGradient id="tc-batt-flow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0"   stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="1"   stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g id="tc-battery">
+    <text id="batt_level" class="batt-main" x="350" y="1092"></text>
+    <text id="batt_range" class="batt-sub" x="650" y="1092" text-anchor="end"></text>
+    <rect class="batt-track" x="350" y="1106" width="300" height="16" rx="8"/>
+    <rect id="batt_fill" class="batt-fill" x="350" y="1106" width="0" height="16" rx="8"/>
+    <g clip-path="url(#tc-batt-clip)">
+      <rect id="batt_flow" x="290" y="1106" width="60" height="16" fill="url(#tc-batt-flow)"/>
+    </g>
+    <line id="batt_limit" class="batt-limit" x1="590" y1="1100" x2="590" y2="1128" visibility="hidden"/>
+    <text id="batt_charge" class="batt-charge" x="500" y="1162" text-anchor="middle"></text>
+  </g>
+</svg>

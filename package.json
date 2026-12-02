@@ -1,0 +1,32 @@
+{
+  "name": "mmm-teslamate-car-view",
+  "version": "1.0.0",
+  "description": "MagicMirror² module that shows a Tesla Model Y top view with live TeslaMate MQTT data: doors, windows, frunk/trunk, lights, tire pressures, battery, charging, climate and a dark location map.",
+  "main": "MMM-Teslamate-car-view.js",
+  "keywords": [
+    "MagicMirror",
+    "Tesla",
+    "TeslaMate",
+    "MQTT"
+  ],
+  "author": "Marko Kuosmanen <kuosman@gmail.com>",
+  "contributors": [
+    "Marko Kuosmanen <kuosman@gmail.com>"
+  ],
+  "homepage": "https://github.com/kuosman/MMM-Teslamate-car-view#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kuosman/MMM-Teslamate-car-view.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kuosman/MMM-Teslamate-car-view/issues"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "maplibre-gl": "4.7.1",
+    "mqtt": "5.16.1"
+  }
+}

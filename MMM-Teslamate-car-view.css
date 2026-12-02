@@ -1,0 +1,45 @@
+/* MMM-Teslamate-car-view */
+.tmc { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.tmc-main { display: flex; flex-wrap: nowrap; gap: 20px; align-items: flex-start; }
+.tmc-car svg { height: 100%; width: auto; display: block; }
+
+/* The map container from tesla-map.css has a fixed width; the module sets it in JS */
+.tmc .tesla-map { width: auto; }
+
+.tmc-texts { align-self: stretch; }
+.tmc-texts .tm-hidden-label { font-size: 22px; padding: 4px 0; }
+.tmc-texts .tm-info { margin-top: 4px; font-size: 15px; }
+
+.tmc-status { align-self: stretch; text-align: center; }
+.tmc-status[hidden] { display: none; }
+
+/* mapLayout "minimap": round map next to the car, vertically centred */
+.tmc-layout-minimap { align-items: center; gap: 24px; }
+.tmc-layout-minimap.tmc-pos-left { flex-direction: row-reverse; }
+.tmc-layout-minimap .tmc-map-column { display: flex; flex-direction: column; align-items: center; }
+.tmc-layout-minimap .tmc-map-column .tmc-texts { width: 280px; text-align: center; }
+.tmc-layout-minimap .tmc-texts .tm-info { font-size: 14px; }
+.tmc-layout-minimap .tm-map { position: relative; border-radius: 50%; }
+/* Thin ring in the style of the car outline */
+.tmc-layout-minimap .tm-map::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: 1px solid #4a4a4a; pointer-events: none;
+}
+
+/* mapLayout "strip": low strip below or above the car */
+.tmc-layout-strip { flex-direction: column; align-items: center; gap: 10px; }
+.tmc-layout-strip.tmc-pos-above { flex-direction: column-reverse; }
+.tmc-layout-strip .tmc-texts { text-align: center; }
+.tmc-layout-strip.tmc-pos-above .tmc-texts { order: -1; }
+
+/* mapLayout "background": dimmed map behind the car */
+.tmc-layout-background { flex-direction: column; align-items: center; gap: 6px; }
+.tmc-stage { position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+.tmc-stage .tmc-map { position: absolute; inset: 0; }
+.tmc-stage .tmc-car { position: relative; z-index: 1; }
+/* Attribution below the stage, so the car never covers it */
+.tmc-stage .tm-attrib-below { position: absolute; top: 100%; left: 0; right: 0; }
+.tmc-layout-background .tmc-texts { text-align: center; }
+
+/* mapLayout "side": map as tall as the car */
+.tmc-layout-side.tmc-pos-left { flex-direction: row-reverse; justify-content: flex-end; }
